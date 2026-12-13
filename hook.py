@@ -14,11 +14,16 @@ class Rejected(Exception):
     pass
 
 
+# Discord copies webhook URLs from canary, ptb and discordapp.com hosts and with a
+# versioned API path. They all name the same webhook, which is always sent to discord.com.
+WEBHOOK = re.compile(r"https://(?:(?:canary|ptb)\.)?discord(?:app)?\.com/api(?:/v[0-9]+)?(/webhooks/[0-9]+/[A-Za-z0-9_-]+)/?")
+
+
 def webhook_path(url: str) -> str:
-    match = re.fullmatch(r"https://discord\.com(/api/webhooks/[0-9]+/[A-Za-z0-9_-]+)", url)
+    match = WEBHOOK.fullmatch(url)
     if not match:
-        raise ValueError("Use a Discord channel webhook URL on discord.com.")
-    return match[1] + "?wait=true"
+        raise ValueError("Use a Discord channel webhook URL. It starts with https://discord.com/api/webhooks/.")
+    return "/api" + match[1] + "?wait=true"
 
 
 def verify_secret(secret, channel=None):
