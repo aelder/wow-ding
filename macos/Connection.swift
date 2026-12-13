@@ -4,10 +4,16 @@ import Security
 struct Webhook {
     let url: URL
 
+    // Same forms as hook.py: canary, ptb and discordapp.com hosts and a versioned API path all
+    // name one webhook, which is always stored and sent as discord.com.
+    private static let pattern = try! NSRegularExpression(
+        pattern: #"\Ahttps://(?:(?:canary|ptb)\.)?discord(?:app)?\.com/api(?:/v[0-9]+)?(/webhooks/[0-9]+/[A-Za-z0-9_-]+)/?\z"#)
+
     init(_ input: String) throws {
-        guard input.range(of: #"\Ahttps://discord\.com/api/webhooks/[0-9]+/[A-Za-z0-9_-]+\z"#,
-                          options: .regularExpression) != nil, let url = URL(string: input) else {
-            throw DingError("Paste a Discord channel webhook URL from discord.com.")
+        guard let match = Webhook.pattern.firstMatch(in: input, range: NSRange(input.startIndex..., in: input)),
+              let path = Range(match.range(at: 1), in: input),
+              let url = URL(string: "https://discord.com/api" + input[path]) else {
+            throw DingError("Paste a Discord channel webhook URL. It starts with https://discord.com/api/webhooks/.")
         }
         self.url = url
     }

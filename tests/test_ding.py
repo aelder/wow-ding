@@ -239,9 +239,24 @@ class Webhook(unittest.TestCase):
         valid = "https://discord.com/api/webhooks/123/test_token"
         self.assertTrue(hook.webhook_path(valid).endswith("?wait=true"))
         for bad in [valid.replace("https:", "http:"), valid.replace("discord.com", "discord.com.evil"),
-                    valid + "?x=y", valid + "/x", valid.replace("discord.com", "name@discord.com")]:
+                    valid + "?x=y", valid + "/x", valid.replace("discord.com", "name@discord.com"),
+                    valid.replace("discord.com", "evil.discord.com"), valid.replace("discord.com", "discordapp.com.evil"),
+                    valid.replace("/api/", "/api/v/"), valid.replace("/api/", "/"), valid + "//", valid + "\n",
+                    "https://discord.com/channels/123/456"]:
             with self.assertRaises(ValueError):
                 hook.webhook_path(bad)
+
+    def test_equivalent_discord_forms(self):
+        expected = "/api/webhooks/123/test_token?wait=true"
+        for form in ["https://discord.com/api/webhooks/123/test_token",
+                     "https://discordapp.com/api/webhooks/123/test_token",
+                     "https://canary.discord.com/api/webhooks/123/test_token",
+                     "https://ptb.discord.com/api/webhooks/123/test_token",
+                     "https://ptb.discordapp.com/api/webhooks/123/test_token",
+                     "https://discord.com/api/v10/webhooks/123/test_token",
+                     "https://discord.com/api/webhooks/123/test_token/"]:
+            with self.subTest(form=form):
+                self.assertEqual(hook.webhook_path(form), expected)
 
     def test_http_contract_and_errors(self):
         received = []
