@@ -1,9 +1,17 @@
 param(
     [string]$Wix = 'wix',
-    [string]$Version = '1.2.0',
+    [string]$Version,
     [string]$Out = (Join-Path $PSScriptRoot 'dist')
 )
 $ErrorActionPreference = 'Stop'
+if (-not $Version) {
+    $tag = $null
+    try { $tag = git -C $PSScriptRoot describe --tags --exact-match HEAD 2>$null } catch { }
+    if (-not $tag) { throw 'HEAD has no release tag. Tag the commit (for example v1.5.0) or pass -Version 1.5.0.' }
+    $Version = "$tag" -replace '^v', ''
+}
+if ($Version -notmatch '^\d+\.\d+\.\d+$') { throw "Version '$Version' must be three numbers, for example 1.5.0." }
+Write-Host "Building WoW Ding $Version"
 $python = Join-Path $PSScriptRoot '.venv\Scripts\python.exe'
 $build = (New-Item -ItemType Directory -Force (Join-Path $Out 'build')).FullName
 $dest = (Resolve-Path $Out).Path
